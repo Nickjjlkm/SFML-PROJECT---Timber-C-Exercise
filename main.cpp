@@ -8,6 +8,19 @@
 
 #include "math_utils.h"
 
+void updateBranches(int seed);
+
+const int NUM_BRANCHES = 6;
+
+enum class side {
+    LEFT,
+    RIGHT,
+    NONE,
+};
+
+side branchPosition[NUM_BRANCHES];
+sf::Sprite branches[NUM_BRANCHES];
+
 int main() {
     const int TREE_HORIZONTAL_POSITION = 960;
     const int TREE_VERTICAL_POSITION = 0;
@@ -87,18 +100,12 @@ int main() {
     sf::Texture branchTexture;
     branchTexture.loadFromFile("src/graphics/branch.png");
 
-    sf::Sprite branch1Sprite;
-    sf::Sprite branch2Sprite;
-    sf::Sprite branch3Sprite;
-    sf::Sprite branch4Sprite;
 
-    branch1Sprite.setTexture(branchTexture);
-    branch2Sprite.setTexture(branchTexture);
-    branch3Sprite.setTexture(branchTexture);
-    branch4Sprite.setTexture(branchTexture);
+    for (int i = 0; i < NUM_BRANCHES; i++) {
+        branches[i].setTexture(branchTexture);
+        branches[i].setPosition(-1000,-1000);
+    }
 
-    branch1Sprite.setScale(-1,1);
-    branch1Sprite.setPosition(globalTreeRect.left - globalTreeRect.width/2 ,globalTreeRect.top);
 
 
 
@@ -112,9 +119,14 @@ int main() {
 
     srand(5);
 
+    updateBranches(0);
+    updateBranches(1);
+    updateBranches(2);
+    updateBranches(3);
+    updateBranches(4);
+    updateBranches(5);
 
     while (window.isOpen()) {
-
         sf::Event event;
         while (window.pollEvent(event)) {
             if (event.type == sf::Event::KeyPressed) {
@@ -124,13 +136,15 @@ int main() {
                 if (event.key.code == sf::Keyboard::P) {
                     paused = !paused;
                 }
-                if (event.key.code == sf::Keyboard::Space) {
-                    branch1Sprite.setPosition(branch1Sprite.getPosition().x , branch1Sprite.getPosition().y + 120);
+                if (event.key.code == sf::Keyboard::E) {
+                    updateBranches(rand());
                 }
+
             }
             if (event.type == sf::Event::Closed) {
                 window.close();
             }
+
 
         }
         sf::Time dt = clock.restart();
@@ -155,6 +169,23 @@ int main() {
             if (beeSprite.getPosition().x < -100) {
                 beeActive = false;
             }
+            for (int i = 0; i < NUM_BRANCHES; i++) {
+
+                int height = i * 150;
+                if (branchPosition[i] == side::LEFT) {
+                    branches[i].setPosition(globalTreeRect.left + globalTreeRect.width/2, height);
+                    branches[i].setScale(1,1);
+
+
+                }else if (branchPosition[i] == side::RIGHT) {
+                    branches[i].setPosition(globalTreeRect.left - globalTreeRect.width/2, height);
+                    branches[i].setScale(-1,1);
+
+
+                }else {
+                    branches[i].setPosition(-1000,-1000);
+                }
+            }
         }
 
 
@@ -168,8 +199,9 @@ int main() {
         window.draw(backgroundSprite);
         window.draw(treeSprite);
 
-        window.draw(branch1Sprite);
-
+        for (int i = 0; i < NUM_BRANCHES; i++) {
+            window.draw(branches[i]);
+        }
 
         window.draw(beeSprite);
 
@@ -196,5 +228,25 @@ int main() {
 
 
 
-void Update() {
+void updateBranches(int seed) {
+    for (int j = NUM_BRANCHES - 1; j>0; j--) {
+        branchPosition[j] = branchPosition[j - 1];
+    }
+
+    srand((int) time(0)+ seed);
+    int r = (rand()%5);
+
+    switch (r) {
+        case 0:
+            branchPosition[0] = side::LEFT;
+            break;
+        case 1:
+            branchPosition[0] = side::RIGHT;
+            break;
+
+        default:
+            branchPosition[0] = side::NONE;
+            break;
+
+    }
 }
