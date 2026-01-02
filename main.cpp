@@ -13,13 +13,14 @@ void updateBranches(int seed);
 const int NUM_BRANCHES = 6;
 
 enum class side {
+    NONE,
     LEFT,
     RIGHT,
-    NONE,
 };
 
 side branchPosition[NUM_BRANCHES];
 sf::Sprite branches[NUM_BRANCHES];
+
 
 int main() {
     const int TREE_HORIZONTAL_POSITION = 960;
@@ -41,12 +42,28 @@ int main() {
     sf::Sprite treeSprite;
     sf::Texture treeTexture;
 
+    side playerSide = side::RIGHT;
+
     bool beeActive = false;
     bool paused = false;
+    bool playerActive = true;
     float beeSpeed;
-    int beeCount = 0;
     float timeLeft = 60;
+    int score = 0;
 
+
+    sf::Texture graveTexture;
+    sf::Sprite graveSprite;
+    graveTexture.loadFromFile("src/graphics/rip.png");
+    graveSprite.setTexture(graveTexture);
+    graveSprite.setPosition(600,860);
+
+
+    sf::Sprite axeSprite;
+    sf::Texture axeTexture;
+    axeTexture.loadFromFile("src/graphics/axe.png");
+    axeSprite.setTexture(axeTexture);
+    axeSprite.setPosition(playerSprite.getPosition().x, playerSprite.getPosition().y);
 
     beeTexture.loadFromFile("src/graphics/bee.png");
     beeSprite.setTexture(beeTexture);
@@ -82,6 +99,17 @@ int main() {
 
     std::string pausedString;
     sf::Text pausedText;
+    sf::Text deadMessage;
+
+
+
+    deadMessage.setFont(font);
+    deadMessage.setCharacterSize(20);
+    deadMessage.setFillColor(sf::Color::Red);
+    deadMessage.setString("YOU DIED");
+    deadMessage.setPosition(1920/2, 1080/2);
+    deadMessage.setFont(font);
+
 
     pausedText.setFont(font);
     pausedText.setString("Pause");
@@ -92,9 +120,16 @@ int main() {
     sf::Rect pauseMessageRect = pausedText.getLocalBounds();
     pausedText.setOrigin(pauseMessageRect.left + pauseMessageRect.width/2, pauseMessageRect.top + pauseMessageRect.height/2);
 
+    sf::Rect playerRect = playerSprite.getLocalBounds();
+    playerSprite.setOrigin(playerRect.width/2, 0);
+
     sf::Rect treeRect = treeSprite.getLocalBounds();
     sf:: Rect globalTreeRect = treeSprite.getGlobalBounds();
     treeSprite.setOrigin(treeRect.left +treeRect.width/2, treeRect.top);
+
+
+    sf::Rect axeRect = axeSprite.getLocalBounds();
+    axeSprite.setOrigin(axeRect.left, (axeRect.top + axeRect.height/2)- 100);
 
 
     sf::Texture branchTexture;
@@ -110,21 +145,16 @@ int main() {
 
 
 
-    std::string messageString;
-    sf::Text message;
-    message.setFont(font);
-    message.setCharacterSize(20);
-    message.setPosition(10,10);
-    message.setFillColor(sf::Color::White);
+    std::string ScoremessageString;
+    sf::Text scoreMessage;
+    scoreMessage.setFont(font);
+    scoreMessage.setCharacterSize(20);
+    scoreMessage.setPosition(10,10);
+    scoreMessage.setFillColor(sf::Color::White);
 
     srand(5);
 
-    updateBranches(0);
-    updateBranches(1);
-    updateBranches(2);
-    updateBranches(3);
-    updateBranches(4);
-    updateBranches(5);
+
 
     while (window.isOpen()) {
         sf::Event event;
@@ -136,9 +166,27 @@ int main() {
                 if (event.key.code == sf::Keyboard::P) {
                     paused = !paused;
                 }
-                if (event.key.code == sf::Keyboard::E) {
-                    updateBranches(rand());
+                if (playerActive) {
+                    if (event.key.code == sf::Keyboard::Left) {
+                        playerSide = side::LEFT;
+                        score++;
+                        updateBranches(score);
+                        timeLeft += (2/score) + 0.15;
+                        playerSprite.setScale(-1,1);
+                        axeSprite.setScale(1,1);
+
+                    }
+                    if (event.key.code == sf::Keyboard::Right) {
+                        playerSide = side::RIGHT;
+                        score++;
+                        updateBranches(score);
+                        timeLeft += (2/score) + 0.15;
+                        playerSprite.setScale(1,1);
+                        axeSprite.setScale(-1,1);
+                    }
                 }
+                scoreMessage.setString("Score:" + std::to_string(score));
+
 
             }
             if (event.type == sf::Event::Closed) {
@@ -151,13 +199,11 @@ int main() {
         if (!paused) {
             if (!beeActive) {
                 beeActive = true;
-                beeCount++;
                 srand((int) time(0));
                 beeSpeed = rand() % 200 + 200;
 
                 float height = (rand() % 500) + 500;
                 beeSprite.setPosition(2000, height);
-                message.setString(messageString);
             }
 
             timeLeft -= dt.asSeconds();
@@ -173,23 +219,38 @@ int main() {
 
                 int height = i * 150;
                 if (branchPosition[i] == side::LEFT) {
-                    branches[i].setPosition(globalTreeRect.left + globalTreeRect.width/2, height);
-                    branches[i].setScale(1,1);
+                    branches[i].setPosition(globalTreeRect.left - globalTreeRect.width/2, height);
+                    branches[i].setScale(-1,1);
 
 
                 }else if (branchPosition[i] == side::RIGHT) {
-                    branches[i].setPosition(globalTreeRect.left - globalTreeRect.width/2, height);
-                    branches[i].setScale(-1,1);
+                    branches[i].setPosition(globalTreeRect.left + globalTreeRect.width/2, height);
+                    branches[i].setScale(1,1);
 
 
                 }else {
                     branches[i].setPosition(-1000,-1000);
                 }
             }
+            if (playerSide == side::LEFT) {
+                playerSprite.setPosition(globalTreeRect.left -globalTreeRect.width/2 -125, globalTreeRect.top + globalTreeRect.height -200);
+                axeSprite.setPosition(playerSprite.getPosition().x, playerSprite.getPosition().y);
+
+            }
+            else if (playerSide == side::RIGHT) {
+                playerSprite.setPosition(globalTreeRect.left + globalTreeRect.width/2 +125, globalTreeRect.top + globalTreeRect.height -200);
+                axeSprite.setPosition(playerSprite.getPosition().x, playerSprite.getPosition().y);
+
+            }
+            if (playerActive) {
+                if (branchPosition[5] == playerSide) {
+                    playerActive = false;
+                    graveSprite.setPosition(playerSprite.getPosition());
+                }
+            }
         }
 
 
-        messageString = "beecount =" + std::to_string(beeCount);
 
 
 
@@ -203,17 +264,30 @@ int main() {
             window.draw(branches[i]);
         }
 
+
+
+
         window.draw(beeSprite);
 
-        window.draw(message);
+        window.draw(scoreMessage);
 
-        window.draw(playerSprite);
+        if (playerActive) {
+            window.draw(playerSprite);
+            window.draw(axeSprite);
+
+        }
+
+
 
         window.draw(timeLeftText);
 
         if (paused) {
             window.draw(pausedText);
 
+        }
+        if (!playerActive) {
+            window.draw(deadMessage);
+            window.draw(graveSprite);
         }
 
         window.display();
